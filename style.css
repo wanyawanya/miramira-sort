@@ -138,7 +138,7 @@ h1{
 
 .bar{
     height:100%;
-    width:0%;
+    width:0;
     background: linear-gradient(90deg, rgba(217,190,205,.95), rgba(247,205,202,.95));
 }
 
@@ -158,6 +158,8 @@ h1{
 }
 
 .cardBtn{
+    position: relative;
+
     border:1px solid var(--line);
     background: rgba(255,255,255,.72);
     border-radius:18px;
@@ -177,6 +179,7 @@ h1{
 
     transition: transform .08s ease, border-color .08s ease, background .08s ease;
     -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
 }
 
 .cardBtn:hover{
@@ -306,56 +309,53 @@ table.rank td{
 table.rank tr:last-child td{ border-bottom:none; }
 
 td.r{
-    width:96px;
+    width:86px; /* 同率表示に備えて少し広げる */
     text-align:right;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
     white-space:nowrap;
 }
 
-/* ★同率が多い時の視認性アップ（追加） */
-.song{
-    padding:2px 0;
-    line-height:1.5;
+/* ★同率が多い時に見やすくする追加 */
+table.rank tr{
+    vertical-align:top;
 }
 
-/* 同じ順位の曲同士にゆるい区切り線を入れる */
+/* 曲名側はspan.songで整える（app.js側で包む） */
+.song{
+    display:block;
+    padding:2px 0;
+    line-height:1.55;
+}
+
+/* 同率が続くときの“薄い区切り” */
 .song + .song{
     border-top:1px dashed var(--line);
-    margin-top:2px;
-    padding-top:4px;
+    margin-top:3px;
+    padding-top:6px;
 }
 
-/* モバイルで同率が多いとき詰まりやすいので、少し余白増やす */
-@media (max-width: 860px){
-    td.r{ width:86px; }
-    .song + .song{
-        margin-top:4px;
-        padding-top:6px;
-    }
-}
-
-.actions{
-    display:flex;
-    gap:10px;
-    flex-wrap:wrap;
-    margin-top:12px;
-}
-
-.btn{
-    border:1px solid var(--line);
-    background: rgba(255,255,255,.72);
-    color: var(--ink);
-    border-radius:14px;
-    padding:12px 14px;
-    cursor:pointer;
+/* 同率順位バッジ（td.r内で使う） */
+.rankBadge{
+    display:inline-block;
+    border:1px solid rgba(47,44,53,.14);
+    background: rgba(255,255,255,.55);
+    padding:2px 8px;
+    border-radius:999px;
+    font-size:12px;
     font-weight:900;
-    -webkit-tap-highlight-color: transparent;
+    letter-spacing:.2px;
 }
 
-.btn:hover{
-    border-color: rgba(217,190,205,.95);
-    background: rgba(255,255,255,.9);
+/* 同率の行は行間を少し増やして“固まり”を読みやすく */
+tr.tieRow td{
+    padding-top:12px;
+    padding-bottom:12px;
+}
+
+/* “同率グループ”の先頭行にだけ、うっすら区切り線 */
+tr.groupStart td{
+    border-top:1px solid rgba(47,44,53,.12);
 }
 
 /* ===== Footer ===== */
@@ -375,39 +375,143 @@ code{
     color:var(--muted);
 }
 
-/* ===== Mobile optimization ===== */
+/* =========================================================
+ * B案：曲名とラベルをレイヤーで完全分離（UIっぽく）
+ * ========================================================= */
+
+/* 前面の曲名 */
+.cardTitle{
+    position: relative;
+    z-index: 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    padding: 0 8px; /* sideTagと被りにくく */
+}
+
+/* 背景の左右ラベル */
+.sideTag{
+    position:absolute;
+    z-index: 0;
+    top: 10px;
+    left: 10px;
+
+    border:1px solid rgba(47,44,53,.14);
+    background: rgba(255,255,255,.55);
+    color: rgba(108,97,112,.85);
+
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:900;
+    letter-spacing:.6px;
+
+    user-select:none;
+    pointer-events:none;
+    opacity: .6;
+    filter: blur(.0px);
+}
+
+.sideTag.right{
+    left:auto;
+    right:10px;
+}
+
+/* ほんのり装飾 */
+.cardBtn::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:0;
+    background:
+            radial-gradient(600px 240px at 50% 0%, rgba(217,190,205,.22), transparent 60%),
+            radial-gradient(600px 240px at 50% 100%, rgba(247,205,202,.18), transparent 60%);
+    opacity:.8;
+}
+
+/* ===== Mobile optimization (keep LEFT/RIGHT, no vertical confusion) ===== */
 @media (max-width: 860px){
     body{ padding:14px 10px; }
     .panel{ padding:12px; }
 
+    .topbar{
+        gap:8px;
+        justify-content:flex-start;
+    }
+    .progressWrap{
+        width:100%;
+        justify-content:space-between;
+    }
+    .progress{ width:100%; }
+
+    /* ★スマホでも左右2択を維持 */
     .grid{
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+      "left right"
+      "mid  mid";
         gap:10px;
     }
 
-    /* 中央操作を上に */
-    .mid{ order:1; }
+    .leftSide{ grid-area:left; }
+    .rightSide{ grid-area:right; }
+    .mid{ grid-area:mid; }
 
     .cardBtn{
         min-height:120px;
-        font-size:18px;
+        font-size:16px;
         padding:14px;
     }
 
     .smallBtn{
-        padding:12px 12px;
+        padding:10px 10px;
+        font-size:12px;
+        border-radius:14px;
+    }
+
+    .mid{
+        padding:12px;
+        gap:10px;
+    }
+    .midBtn{
+        padding:12px 10px;
         font-size:13px;
     }
 
-    .midBtn{
-        padding:14px 12px;
-        font-size:14px;
+    .miniActions{
+        gap:8px;
     }
-
-    .progress{ width:100%; }
+    .tinyBtn{
+        padding:10px 12px;
+        font-size:12px;
+    }
 
     .actions .btn{
         flex:1;
         min-width: 140px;
     }
+
+    .sideTag{
+        padding:5px 9px;
+        font-size:10px;
+        opacity:.55;
+    }
+
+    /* 同率の多いケースでも詰まらないように */
+    td.r{ width:80px; }
+    .song + .song{
+        margin-top:4px;
+        padding-top:7px;
+    }
 }
+
+/* さらに小さい端末 */
+@media (max-width: 380px){
+    h1{ font-size:20px; }
+    .sub{ font-size:12px; }
+    .cardBtn{ font-size:15px; min-height:112px; }
+    .sideTag{ font-size:10px; padding:5px 9px; }
+}
+
+.song{ padding:2px 0; }
