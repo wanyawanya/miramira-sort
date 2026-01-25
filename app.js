@@ -37,7 +37,6 @@
     const elRightText = document.getElementById("rightText");
 
     const elTieBtn = document.getElementById("tieBtn");
-    const elSkipBtn = document.getElementById("skipBtn");
     const elBothUnknownBtn = document.getElementById("bothUnknownBtn");
     const elLeftUnknownBtn = document.getElementById("leftUnknownBtn");
     const elRightUnknownBtn = document.getElementById("rightUnknownBtn");
@@ -260,7 +259,6 @@
     elLeftBtn.onclick = () => sort(-1);
     elRightBtn.onclick = () => sort(1);
     elTieBtn.onclick = () => sort(0);
-    elSkipBtn.onclick = () => sort(0);
 
     elLeftUnknownBtn.onclick = () => { markUnknown(leftIdx()); sort(1); };
     elRightUnknownBtn.onclick = () => { markUnknown(rightIdx()); sort(-1); };
