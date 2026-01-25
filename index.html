@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Mirror,Mirror 曲ソート</title>
+    <meta name="description" content="Mirror,Mirrorの楽曲をChoice形式でソートする非公式ファンアプリ">
+
+    <link rel="stylesheet" href="./style.css">
+
+    <!-- 曲リスト -->
+    <script src="./song.js"></script>
+    <!-- アプリ本体 -->
+    <script src="./app.js" defer></script>
+</head>
+
+<body>
+<main class="wrap">
+    <header class="header">
+        <div class="title">
+            <h1>Mirror,Mirror 曲ソート</h1>
+            <p class="sub">
+                2曲のうち、より好きな方を選ぶだけ。<br>
+                知らない曲は未聴リストに分けられます。
+            </p>
+        </div>
+
+        <div class="pills">
+            <div class="pill">
+                操作：
+                <span class="kbd">←</span>
+                <span class="kbd">→</span>
+                <span class="kbd">T</span> 引き分け
+                <span class="kbd">Z</span> 戻る
+            </div>
+            <div class="pill">未聴はランキング外</div>
+        </div>
+    </header>
+
+    <section class="panel">
+        <div class="topbar">
+            <div class="battle">
+                <!-- ★ Battle → Choice -->
+                <div id="battleText">Choice 1</div>
+                <div class="muted" id="battleSub">0% sorted</div>
+            </div>
+
+            <div class="progressWrap">
+                <div class="progress">
+                    <div class="bar" id="bar"></div>
+                </div>
+                <div class="muted">目安：5分くらい</div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- Left -->
+            <div class="side">
+                <button class="cardBtn" id="leftBtn" type="button">
+                    <span id="leftText">Loading...</span>
+                </button>
+                <button class="smallBtn" id="leftUnknownBtn" type="button">
+                    左だけ知らない
+                </button>
+            </div>
+
+            <!-- Middle -->
+            <div class="mid">
+                <button class="midBtn ok" id="tieBtn" type="button">
+                    引き分け（同じくらい好き）
+                </button>
+                <button class="midBtn secondary" id="skipBtn" type="button">
+                    どちらでもいい
+                </button>
+                <button class="midBtn danger" id="bothUnknownBtn" type="button">
+                    両方知らない（未聴）
+                </button>
+
+                <div class="hint">
+                    ※ 片方だけ知らない場合は、知っている曲が勝ちになります<br>
+                    ※ 両方知らない曲はランキング外に分けられます
+                </div>
+
+                <div class="miniActions">
+                    <button class="tinyBtn" id="undoBtn" type="button">1つ戻る</button>
+                    <button class="tinyBtn" id="resetBtn" type="button">最初から</button>
+                </div>
+            </div>
+
+            <!-- Right -->
+            <div class="side">
+                <button class="cardBtn" id="rightBtn" type="button">
+                    <span id="rightText">Loading...</span>
+                </button>
+                <button class="smallBtn" id="rightUnknownBtn" type="button">
+                    右だけ知らない
+                </button>
+            </div>
+        </div>
+
+        <div id="resultField" class="resultHost"></div>
+    </section>
+
+    <footer class="footerNote">
+        <p>
+            非公式ファンメイド／結果は保存されません。<br>
+            曲の追加・修正は <code>song.js</code> を編集してください。
+        </p>
+    </footer>
+</main>
+</body>
+</html>
