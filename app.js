@@ -1,10 +1,24 @@
 /* app.js
  * Mirror,Mirror 曲ソート（未聴はランキング外）
  * 表記：Battle → Choice
+ * 追加：出てくる曲の順番をランダム化（init時にシャッフル）
  */
 
 (function () {
     "use strict";
+
+    // ====== オプション ======
+    // true: 起動のたびに曲順をシャッフル（おすすめ）
+    // false: song.js の順番のまま
+    const RANDOMIZE_SONG_ORDER = true;
+
+    // Fisher–Yates shuffle（in-place）
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
 
     // ====== 曲リスト ======
     const songs = Array.isArray(window.SONGS) ? window.SONGS.slice() : [];
@@ -102,6 +116,9 @@
 
     // ====== Init ======
     function init() {
+        // 起動時に曲順をランダム化（ここでだけやる：途中でやると比較履歴が壊れる）
+        if (RANDOMIZE_SONG_ORDER) shuffle(namMember);
+
         let n = 0;
         lstMember = [];
         parent = [];

@@ -41,7 +41,6 @@
     <section class="panel">
         <div class="topbar">
             <div class="battle">
-                <!-- ★ Battle → Choice -->
                 <div id="battleText">Choice 1</div>
                 <div class="muted" id="battleSub">0% sorted</div>
             </div>
@@ -56,12 +55,15 @@
 
         <div class="grid">
             <!-- Left -->
-            <div class="side">
+            <div class="side leftSide">
                 <button class="cardBtn" id="leftBtn" type="button">
-                    <span id="leftText">Loading...</span>
+                    <!-- 補助ラベル（背景レイヤー） -->
+                    <span class="sideTag left">← LEFT</span>
+                    <!-- 主役（前面レイヤー） -->
+                    <span class="cardTitle" id="leftText">Loading...</span>
                 </button>
                 <button class="smallBtn" id="leftUnknownBtn" type="button">
-                    左（上）だけ知らない
+                    左だけ知らない
                 </button>
             </div>
 
@@ -89,12 +91,15 @@
             </div>
 
             <!-- Right -->
-            <div class="side">
+            <div class="side rightSide">
                 <button class="cardBtn" id="rightBtn" type="button">
-                    <span id="rightText">Loading...</span>
+                    <!-- 補助ラベル（背景レイヤー） -->
+                    <span class="sideTag right">RIGHT →</span>
+                    <!-- 主役（前面レイヤー） -->
+                    <span class="cardTitle" id="rightText">Loading...</span>
                 </button>
                 <button class="smallBtn" id="rightUnknownBtn" type="button">
-                    右（下）だけ知らない
+                    右だけ知らない
                 </button>
             </div>
         </div>

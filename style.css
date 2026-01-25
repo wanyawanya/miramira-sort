@@ -158,6 +158,8 @@ h1{
 }
 
 .cardBtn{
+    position: relative;
+
     border:1px solid var(--line);
     background: rgba(255,255,255,.72);
     border-radius:18px;
@@ -177,6 +179,7 @@ h1{
 
     transition: transform .08s ease, border-color .08s ease, background .08s ease;
     -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
 }
 
 .cardBtn:hover{
@@ -352,39 +355,141 @@ code{
     color:var(--muted);
 }
 
-/* ===== Mobile optimization ===== */
+/* =========================================================
+ * B案：曲名とラベルをレイヤーで完全分離（UIっぽく）
+ * - sideTag：薄い背景情報（z-index:0 / pointer-events:none）
+ * - cardTitle：前面の主役（z-index:1）
+ * ========================================================= */
+
+/* 前面の曲名 */
+.cardTitle{
+    position: relative;
+    z-index: 1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    padding: 0 8px; /* sideTagと被りにくく */
+}
+
+/* 背景の左右ラベル */
+.sideTag{
+    position:absolute;
+    z-index: 0;
+    top: 10px;
+    left: 10px;
+
+    border:1px solid rgba(47,44,53,.14);
+    background: rgba(255,255,255,.55);
+    color: rgba(108,97,112,.85);
+
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:900;
+    letter-spacing:.6px;
+
+    user-select:none;
+    pointer-events:none;
+    opacity: .6;
+    filter: blur(.0px);
+}
+
+.sideTag.right{
+    left:auto;
+    right:10px;
+}
+
+/* ほんのり「Choice」感を出す薄い装飾（任意） */
+.cardBtn::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:0;
+    background:
+            radial-gradient(600px 240px at 50% 0%, rgba(217,190,205,.22), transparent 60%),
+            radial-gradient(600px 240px at 50% 100%, rgba(247,205,202,.18), transparent 60%);
+    opacity:.8;
+}
+
+/* ===== Mobile optimization (keep LEFT/RIGHT, no vertical confusion) ===== */
 @media (max-width: 860px){
     body{ padding:14px 10px; }
     .panel{ padding:12px; }
 
+    /* 上のバーは縦にして詰まりを防ぐ */
+    .topbar{
+        gap:8px;
+        justify-content:flex-start;
+    }
+    .progressWrap{
+        width:100%;
+        justify-content:space-between;
+    }
+    .progress{ width:100%; }
+
+    /* ★重要：スマホでも左右2択を維持する */
     .grid{
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+      "left right"
+      "mid  mid";
         gap:10px;
     }
 
-    /* 中央操作を上に */
-    .mid{ order:1; }
+    /* 配置を確定 */
+    .leftSide{ grid-area:left; }
+    .rightSide{ grid-area:right; }
+    .mid{ grid-area:mid; }
 
+    /* カードは押しやすく、文字は少しだけ小さく */
     .cardBtn{
         min-height:120px;
-        font-size:18px;
+        font-size:16px;
         padding:14px;
     }
 
     .smallBtn{
-        padding:12px 12px;
+        padding:10px 10px;
+        font-size:12px;
+        border-radius:14px;
+    }
+
+    /* 中央操作は下で押しやすく、圧迫しない */
+    .mid{
+        padding:12px;
+        gap:10px;
+    }
+    .midBtn{
+        padding:12px 10px;
         font-size:13px;
     }
 
-    .midBtn{
-        padding:14px 12px;
-        font-size:14px;
+    .miniActions{
+        gap:8px;
     }
-
-    .progress{ width:100%; }
+    .tinyBtn{
+        padding:10px 12px;
+        font-size:12px;
+    }
 
     .actions .btn{
         flex:1;
         min-width: 140px;
     }
+
+    /* sideTagが曲名と被りにくいよう少し縮める */
+    .sideTag{
+        padding:5px 9px;
+        font-size:10px;
+        opacity:.55;
+    }
+}
+
+/* さらに小さい端末（例：iPhone SE級）向け微調整 */
+@media (max-width: 380px){
+    h1{ font-size:20px; }
+    .sub{ font-size:12px; }
+    .cardBtn{ font-size:15px; min-height:112px; }
+    .sideTag{ font-size:10px; padding:5px 9px; }
 }
