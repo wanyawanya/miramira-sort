@@ -2,6 +2,8 @@
  * Mirror,Mirror 曲ソート（未聴はランキング外）
  * 表記：Battle → Choice
  * 追加：出てくる曲の順番をランダム化（init時にシャッフル）
+ * 追加：同一◯位（同率）表示に対応（結果をequalでグルーピング）
+ * 仕様：同率◯位がN曲なら、次の順位は「◯+N位」（順位を飛ばす）
  */
 
 (function () {
@@ -84,12 +86,25 @@
             : JSON.parse(JSON.stringify(o));
 
     function save() {
-        history.push(clone({
-            lstMember, parent, equal, rec,
-            cmp1, cmp2, head1, head2, nrec,
-            numQuestion, totalSize, finishSize, finishFlag,
-            unknownFlags, unknownOrder
-        }));
+        history.push(
+            clone({
+                lstMember,
+                parent,
+                equal,
+                rec,
+                cmp1,
+                cmp2,
+                head1,
+                head2,
+                nrec,
+                numQuestion,
+                totalSize,
+                finishSize,
+                finishFlag,
+                unknownFlags,
+                unknownOrder,
+            })
+        );
         if (history.length > 2000) history.shift();
         updateUndo();
     }
@@ -98,10 +113,21 @@
         if (!history.length) return;
         const s = history.pop();
         ({
-            lstMember, parent, equal, rec,
-            cmp1, cmp2, head1, head2, nrec,
-            numQuestion, totalSize, finishSize, finishFlag,
-            unknownFlags, unknownOrder
+            lstMember,
+            parent,
+            equal,
+            rec,
+            cmp1,
+            cmp2,
+            head1,
+            head2,
+            nrec,
+            numQuestion,
+            totalSize,
+            finishSize,
+            finishFlag,
+            unknownFlags,
+            unknownOrder,
         } = s);
 
         finishFlag ? showResult() : render();
@@ -149,7 +175,7 @@
 
         cmp1 = lstMember.length - 2;
         cmp2 = lstMember.length - 1;
-        head1 = head2 = nrec = finishSize = 0;
+        head1 = head2 = (nrec = finishSize = 0);
         numQuestion = 1;
         finishFlag = 0;
 
@@ -182,6 +208,7 @@
 
     function pushTie() {
         rec[nrec++] = lstMember[cmp1][head1++];
+        // 「左の要素」と「右の要素」が同順位であることを記録
         equal[rec[nrec - 1]] = lstMember[cmp2][head2];
         rec[nrec++] = lstMember[cmp2][head2++];
         finishSize += 2;
@@ -196,9 +223,11 @@
 
         if (head1 === lstMember[cmp1].length && head2 === lstMember[cmp2].length) {
             for (let i = 0; i < rec.length; i++) lstMember[parent[cmp1]][i] = rec[i];
-            lstMember.pop(); lstMember.pop();
-            cmp1 -= 2; cmp2 -= 2;
-            head1 = head2 = nrec = 0;
+            lstMember.pop();
+            lstMember.pop();
+            cmp1 -= 2;
+            cmp2 -= 2;
+            head1 = head2 = (nrec = 0);
             rec = [];
         }
     }
@@ -222,28 +251,99 @@
         numQuestion++;
     }
 
+    // ====== Result helpers: 同率（equal）をグルーピング ======
+    function buildRankGroups(orderIndices, isKnownFn) {
+        const groups = [];
+        const used = new Set();
+
+        for (let pos = 0; pos < orderIndices.length; pos++) {
+            const start = orderIndices[pos];
+            if (used.has(start)) continue;
+
+            if (isKnownFn && !isKnownFn(start)) {
+                used.add(start);
+                continue;
+            }
+
+            const g = [];
+            let cur = start;
+
+            // equalチェーンをたどる（cur -> equal[cur] -> ...）
+            while (cur !== -1 && cur != null && !used.has(cur)) {
+                if (!isKnownFn || isKnownFn(cur)) g.push(cur);
+                used.add(cur);
+                cur = equal[cur];
+            }
+
+            // 方向逆などの取りこぼしを拾う（安全寄り）
+            let expanded = true;
+            while (expanded) {
+                expanded = false;
+                for (let i = 0; i < orderIndices.length; i++) {
+                    const x = orderIndices[i];
+                    if (used.has(x)) continue;
+
+                    if (isKnownFn && !isKnownFn(x)) {
+                        used.add(x);
+                        continue;
+                    }
+
+                    const y = equal[x];
+                    if (y != null && y !== -1 && g.includes(y)) {
+                        g.push(x);
+                        used.add(x);
+                        expanded = true;
+                    }
+                }
+            }
+
+            if (g.length) groups.push(g);
+        }
+
+        return groups;
+    }
+
     function showResult() {
         elBattleText.textContent = "Finished";
         elBattleSub.textContent = "100% sorted";
         elBar.style.width = "100%";
 
-        const known = lstMember[0].filter(i => !unknownFlags[i]);
+        const order = lstMember[0] || [];
+        const isKnown = (i) => !unknownFlags[i];
+
+        const knownGroups = buildRankGroups(order, isKnown);
         const unknown = unknownOrder.filter((v, i, a) => a.indexOf(v) === i);
 
         let html = `<div class="result">
       <h2>あなたのランキング（知ってる曲）</h2>`;
 
-        html += known.length
-            ? `<table class="rank">${known.map((i, r) =>
-                `<tr><td class="r">${r + 1}</td><td>${namMember[i]}</td></tr>`
-            ).join("")}</table>`
-            : `<div class="muted">知ってる曲がありません</div>`;
+        if (!knownGroups.length) {
+            html += `<div class="muted">知ってる曲がありません</div>`;
+        } else {
+            html += `<table class="rank">`;
+
+            let rank = 1;
+            for (const g of knownGroups) {
+                const label = g.length >= 2 ? `同率${rank}位` : `${rank}位`;
+                const names = g.map((idx) => namMember[idx]);
+
+                html += `<tr>
+          <td class="r">${label}</td>
+          <td>${names.map(n => `<div class="song">${escapeHtml(n)}</div>`).join("")}</td>
+        </tr>`;
+
+                // ★B方式：同率がN曲なら順位をNぶん飛ばす（rank += g.length）
+                rank += g.length;
+            }
+
+            html += `</table>`;
+        }
 
         html += `<h2 style="margin-top:14px;">未聴リスト</h2>`;
         html += unknown.length
-            ? `<table class="rank">${unknown.map(i =>
-                `<tr><td class="r">-</td><td>${namMember[i]}</td></tr>`
-            ).join("")}</table>`
+            ? `<table class="rank">${unknown
+                .map((i) => `<tr><td class="r">-</td><td>${escapeHtml(namMember[i])}</td></tr>`)
+                .join("")}</table>`
             : `<div class="muted">未聴はありません</div>`;
 
         html += `
@@ -255,13 +355,29 @@
         elResultField.innerHTML = html;
     }
 
+    // HTMLに入れる文字は最低限エスケープ（曲名に<とか入っても壊れない）
+    function escapeHtml(s) {
+        return String(s)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+    }
+
     // ====== Buttons ======
     elLeftBtn.onclick = () => sort(-1);
     elRightBtn.onclick = () => sort(1);
     elTieBtn.onclick = () => sort(0);
 
-    elLeftUnknownBtn.onclick = () => { markUnknown(leftIdx()); sort(1); };
-    elRightUnknownBtn.onclick = () => { markUnknown(rightIdx()); sort(-1); };
+    elLeftUnknownBtn.onclick = () => {
+        markUnknown(leftIdx());
+        sort(1);
+    };
+    elRightUnknownBtn.onclick = () => {
+        markUnknown(rightIdx());
+        sort(-1);
+    };
     elBothUnknownBtn.onclick = () => {
         markUnknown(leftIdx());
         markUnknown(rightIdx());
