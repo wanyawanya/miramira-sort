@@ -1,5 +1,14 @@
 // ===== Mirror,Mirror 曲リスト =====
 var SONGS = [
+    "フルカラー",
+    "未明",
+    "Ms.Fortune",
+    "parallel line",
+    "Memento.",
+    "ウララカ",
+    "Aster",
+    "調",
+    "Song for",
     "烽火",
     "Quiet",
     "praying",
